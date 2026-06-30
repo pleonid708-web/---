@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b1a" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Фокус-числа</title>
+  <style>
+    :root {
+      --bg: #070b1a;
+      --line: rgba(255,255,255,.12);
+      --text: #f8fafc;
+      --soft: #b8c4d9;
+      --muted: #7f8ea8;
+      --accent: #8b5cf6;
+      --accent2: #22d3ee;
+      --green: #34d399;
+      --red: #fb7185;
+      --shadow: 0 18px 60px rgba(0,0,0,.32);
+
+      --cell: 64px;
+      --grid-safe-right: 0px;
+      --grid-safe-bottom: 0px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100svh;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(34,211,238,.28), transparent 34%),
+        radial-gradient(circle at 95% 15%, rgba(139,92,246,.30), transparent 32%),
+        radial-gradient(circle at 50% 100%, rgba(52,211,153,.12), transparent 36%),
+        linear-gradient(160deg, #071022 0%, #0b1021 48%, #090b17 100%);
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    .safe {
+      min-height: 100svh;
+      padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      min-width: 0;
+      min-height: calc(100svh - 22px);
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 10px;
+    }
+
+    .glass {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.075);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .top {
+      border-radius: 24px;
+      padding: 13px 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 122px;
+      gap: 10px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .titleRow {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-weight: 950;
+      letter-spacing: -.04em;
+      background: linear-gradient(145deg, var(--accent), var(--accent2));
+      box-shadow: 0 12px 25px rgba(34,211,238,.18);
+      flex: 0 0 auto;
+    }
+
+    .copy {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1;
+      letter-spacing: -.055em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hint {
+      margin-top: 4px;
+      color: var(--soft);
+      font-size: 11px;
+      line-height: 1.2;
+      max-width: 100%;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+
+    .timeBox {
+      text-align: right;
+      min-width: 0;
+      width: 122px;
+      flex: 0 0 auto;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+
+    .timer {
+      font-size: 27px;
+      font-weight: 950;
+      letter-spacing: -.055em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stat {
+      border-radius: 18px;
+      padding: 10px;
+      min-width: 0;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 19px;
+      letter-spacing: -.035em;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .targetPill {
+      display: inline-grid;
+      min-width: 40px;
+      height: 36px;
+      padding: 0 10px;
+      place-items: center;
+      border-radius: 14px;
+      font-size: 23px;
+      color: #dcfce7;
+      background: rgba(52,211,153,.17);
+      border: 1px solid rgba(52,211,153,.25);
+    }
+
+    .board {
+      border-radius: 26px;
+      padding: 10px;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 9px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(150px, 48%);
+      gap: 8px;
+      min-width: 0;
+    }
+
+    select, button {
+      min-height: 46px;
+      border: 0;
+      outline: none;
+      border-radius: 17px;
+      color: var(--text);
+      font: inherit;
+      font-weight: 850;
+      min-width: 0;
+    }
+
+    select {
+      padding: 0 11px;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.12);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      width: 100%;
+    }
+
+    option { color: #111827; }
+
+    button {
+      cursor: pointer;
+      background: linear-gradient(145deg, var(--accent), var(--accent2));
+      box-shadow: 0 12px 26px rgba(34,211,238,.15);
+      width: 100%;
+    }
+
+    button:active { transform: scale(.985); }
+
+    .secondary {
+      background: rgba(255,255,255,.095);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: none;
+    }
+
+    .status {
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--soft);
+      font-size: 13px;
+      padding: 0 2px;
+      min-width: 0;
+    }
+
+    .status span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mistakes {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .bar {
+      height: 7px;
+      background: rgba(255,255,255,.10);
+      overflow: hidden;
+      border-radius: 999px;
+    }
+
+    .barInner {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green), var(--accent2), var(--accent));
+      transition: width .16s ease;
+    }
+
+    .gridWrap {
+      min-height: 0;
+      width: 100%;
+      display: grid;
+      align-items: start;
+      justify-items: center;
+      padding: 2px var(--grid-safe-right) var(--grid-safe-bottom) 0;
+      overflow: hidden;
+    }
+
+    .grid {
+      width: fit-content;
+      max-width: 100%;
+      display: grid;
+      gap: 7px;
+      justify-content: center;
+      align-content: start;
+      margin: 0 auto;
+    }
+
+    .cell {
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: min(18px, calc(var(--cell) * .25));
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 950;
+      letter-spacing: -.035em;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(17px, calc(var(--cell) * .39), 30px);
+      background: linear-gradient(145deg, rgba(255,255,255,.18), rgba(255,255,255,.075));
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 18px rgba(0,0,0,.14);
+      transition: transform .09s ease, opacity .12s ease, background .12s ease, border-color .12s ease;
+    }
+
+    .cell:active { transform: scale(.95); }
+    .cell.done {
+      opacity: .15;
+      pointer-events: none;
+      transform: scale(.92);
+    }
+
+    .cell.good {
+      animation: good .22s ease;
+    }
+
+    .cell.bad {
+      animation: bad .22s ease;
+      border-color: rgba(251,113,133,.55);
+      background: rgba(251,113,133,.20);
+    }
+
+    @keyframes good {
+      0% { transform: scale(1); background: rgba(52,211,153,.28); }
+      55% { transform: scale(1.08); background: rgba(52,211,153,.42); }
+      100% { transform: scale(.92); }
+    }
+
+    @keyframes bad {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .history {
+      border-radius: 22px;
+      padding: 11px;
+      max-height: 178px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .historyTop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      min-width: 0;
+    }
+
+    .historyTop b { font-size: 14px; }
+    .historyTop button {
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 13px;
+      font-size: 12px;
+      width: auto;
+    }
+
+    .list {
+      display: grid;
+      gap: 6px;
+      max-height: 120px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .item {
+      border: 1px solid rgba(255,255,255,.09);
+      background: rgba(255,255,255,.06);
+      border-radius: 14px;
+      padding: 8px 9px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      min-width: 0;
+    }
+
+    .item small {
+      display: block;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 12px;
+      padding: 3px 1px 8px;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 15px;
+      background: rgba(3,7,18,.74);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .overlay.show { display: flex; }
+
+    .modal {
+      width: min(410px, 100%);
+      text-align: center;
+      border-radius: 30px;
+      border: 1px solid rgba(255,255,255,.15);
+      background:
+        radial-gradient(circle at top left, rgba(34,211,238,.19), transparent 42%),
+        rgba(12,18,35,.97);
+      box-shadow: var(--shadow);
+      padding: 24px 18px 18px;
+    }
+
+    .modal h2 {
+      margin: 0 0 6px;
+      font-size: 30px;
+      letter-spacing: -.055em;
+    }
+
+    .modal p {
+      margin: 0;
+      color: var(--soft);
+      font-size: 14px;
+    }
+
+    .result {
+      margin: 12px 0 4px;
+      font-size: 50px;
+      font-weight: 950;
+      letter-spacing: -.07em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge {
+      display: inline-flex;
+      min-height: 32px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      border-radius: 999px;
+      margin: 8px 0 15px;
+      color: #dcfce7;
+      background: rgba(52,211,153,.14);
+      border: 1px solid rgba(52,211,153,.25);
+      font-size: 13px;
+      font-weight: 850;
+    }
+
+    .modalBtns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .start {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 15px;
+      background:
+        radial-gradient(circle at 30% 0%, rgba(34,211,238,.22), transparent 34%),
+        radial-gradient(circle at 100% 30%, rgba(139,92,246,.24), transparent 35%),
+        rgba(7,11,26,.96);
+    }
+
+    .start.hide { display: none; }
+
+    .startCard {
+      width: min(430px, 100%);
+      border-radius: 32px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.075);
+      box-shadow: var(--shadow);
+      padding: 24px 18px;
+      text-align: center;
+    }
+
+    .startCard .bigLogo {
+      width: 72px;
+      height: 72px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, var(--accent), var(--accent2));
+      font-size: 32px;
+      font-weight: 950;
+    }
+
+    .startCard h2 {
+      margin: 0 0 8px;
+      font-size: 31px;
+      letter-spacing: -.06em;
+    }
+
+    .startCard p {
+      margin: 0 0 16px;
+      color: var(--soft);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .tiny {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 10px;
+    }
+
+    @media (max-height: 720px) {
+      .history { display: none; }
+      .app { grid-template-rows: auto auto 1fr; }
+      .board { border-radius: 22px; }
+      .top { padding: 10px 12px; }
+      .stats .stat { padding: 8px; }
+      .timer { font-size: 25px; }
+    }
+
+    @media (max-width: 390px) {
+      .top {
+        grid-template-columns: minmax(0, 1fr) 116px;
+        gap: 8px;
+      }
+      .timeBox { width: 116px; }
+      h1 { font-size: 20px; }
+      .hint { font-size: 10px; }
+      .timer { font-size: 25px; }
+      .stats { gap: 6px; }
+      .stat { padding: 8px; }
+      .stat strong { font-size: 17px; }
+      .controls { gap: 6px; }
+      select, button { min-height: 43px; border-radius: 15px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="safe">
+    <main class="app">
+      <header class="top glass">
+        <div class="titleRow">
+          <div class="logo">0→</div>
+          <div class="copy">
+            <h1>Фокус-числа</h1>
+            <div class="hint">Тренировка внимания без лишних отвлечений</div>
+          </div>
+        </div>
+        <div class="timeBox">
+          <div class="label">Время</div>
+          <div class="timer" id="timer">00:00.00</div>
+        </div>
+      </header>
+
+      <section class="stats">
+        <div class="stat glass">
+          <div class="label">Найди</div>
+          <strong><span class="targetPill" id="target">0</span></strong>
+        </div>
+        <div class="stat glass">
+          <div class="label">Рекорд</div>
+          <strong id="best">—</strong>
+        </div>
+        <div class="stat glass">
+          <div class="label">Ошибки</div>
+          <strong id="mistakes">0</strong>
+        </div>
+      </section>
+
+      <section class="board glass">
+        <div class="controls">
+          <select id="range" aria-label="Диапазон чисел">
+            <option value="9">0–9 легко</option>
+            <option value="15">0–15 разминка</option>
+            <option value="24" selected>0–24 стандарт</option>
+            <option value="35">0–35 сложно</option>
+            <option value="48">0–48 тяжело</option>
+            <option value="63">0–63 максимум</option>
+          </select>
+          <button id="newGame">Новая игра</button>
+        </div>
+
+        <div>
+          <div class="status">
+            <span id="statusText">Нажми 0 — таймер сам начнётся</span>
+            <span class="mistakes" id="rangeText">0–24</span>
+          </div>
+          <div class="bar"><div class="barInner" id="bar"></div></div>
+        </div>
+
+        <div class="gridWrap" id="gridWrap">
+          <div class="grid" id="grid"></div>
+        </div>
+      </section>
+
+      <section class="history glass">
+        <div class="historyTop">
+          <b>История</b>
+          <button class="secondary" id="clear">Очистить</button>
+        </div>
+        <div class="list" id="list"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="start" id="start">
+    <div class="startCard">
+      <div class="bigLogo">0→</div>
+      <h2>Фокус-числа</h2>
+      <p>Находи числа по порядку от 0 до выбранного числа. Таймер включится после первого правильного нажатия.</p>
+      <button id="startBtn">Начать игру</button>
+      <div class="tiny">Установленная версия открывается отдельной иконкой и не должна показывать лишние кнопки браузера.</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2>Готово!</h2>
+      <p id="finishText">Все числа найдены.</p>
+      <div class="result" id="result">00:00.00</div>
+      <div class="badge" id="badge">Результат сохранён</div>
+      <div class="modalBtns">
+        <button id="again">Ещё раз</button>
+        <button class="secondary" id="watch">Поле</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    timer: $('timer'), target: $('target'), best: $('best'), mistakes: $('mistakes'),
+    range: $('range'), newGame: $('newGame'), statusText: $('statusText'), rangeText: $('rangeText'),
+    bar: $('bar'), grid: $('grid'), gridWrap: $('gridWrap'),
+    list: $('list'), clear: $('clear'), overlay: $('overlay'),
+    result: $('result'), badge: $('badge'), finishText: $('finishText'),
+    again: $('again'), watch: $('watch'),
+    start: $('start'), startBtn: $('startBtn')
+  };
+
+  const storageKey = 'focus_numbers_mobile_v4';
+  let max = 24, next = 0, errors = 0, startTime = 0, elapsed = 0, raf = 0, running = false, finished = false;
+
+  function data() {
+    try { return JSON.parse(localStorage.getItem(storageKey)) || { history: [] }; }
+    catch { return { history: [] }; }
+  }
+
+  function save(d) { localStorage.setItem(storageKey, JSON.stringify(d)); }
+
+  function vibrate(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+  }
+
+  function format(ms) {
+    ms = Math.max(0, Math.round(ms));
+    const m = Math.floor(ms / 60000);
+    const s = Math.floor((ms % 60000) / 1000);
+    const c = Math.floor((ms % 1000) / 10);
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(c).padStart(2,'0')}`;
+  }
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function columns(count) {
+    if (count <= 10) return 5;
+    if (count <= 16) return 4;
+    if (count <= 25) return 5;
+    if (count <= 36) return 6;
+    if (count <= 49) return 7;
+    return 8;
+  }
+
+  function getSafeArea() {
+    // Это компенсация под плавающую кнопку браузера/просмотрщика.
+    // На лёгких уровнях сетка остаётся как раньше, на тяжёлых даём запас справа/снизу.
+    if (window.innerWidth >= 700) return { right: 0, bottom: 0 };
+    if (max <= 24) return { right: 0, bottom: 12 };
+    if (max <= 35) return { right: 44, bottom: 70 };
+    if (max <= 48) return { right: 56, bottom: 84 };
+    return { right: 64, bottom: 92 };
+  }
+
+  function setGridLayout(cols) {
+    const safe = getSafeArea();
+    document.documentElement.style.setProperty('--grid-safe-right', safe.right + 'px');
+    document.documentElement.style.setProperty('--grid-safe-bottom', safe.bottom + 'px');
+
+    const wrapStyles = getComputedStyle(els.gridWrap);
+    const innerWidth = els.gridWrap.clientWidth
+      - parseFloat(wrapStyles.paddingLeft || 0)
+      - parseFloat(wrapStyles.paddingRight || 0);
+
+    const gap = 7;
+    let size = Math.floor((innerWidth - gap * (cols - 1)) / cols);
+
+    // Ограничения, чтобы клетки были удобные и ничего не уезжало.
+    if (max <= 25) size = Math.min(size, 68);
+    else if (max <= 35) size = Math.min(size, 59);
+    else if (max <= 48) size = Math.min(size, 51);
+    else size = Math.min(size, 45);
+
+    size = Math.max(34, size);
+    document.documentElement.style.setProperty('--cell', size + 'px');
+    els.grid.style.gridTemplateColumns = `repeat(${cols}, var(--cell))`;
+  }
+
+  function tick() {
+    elapsed = performance.now() - startTime;
+    els.timer.textContent = format(elapsed);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function startTimer() {
+    if (running) return;
+    running = true;
+    startTime = performance.now();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function stopTimer() {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(raf);
+    elapsed = performance.now() - startTime;
+    els.timer.textContent = format(elapsed);
+  }
+
+  function updateProgress() {
+    const percent = (next / (max + 1)) * 100;
+    els.bar.style.width = Math.min(100, percent) + '%';
+  }
+
+  function updateBest() {
+    const h = data().history.filter(x => x.max === max).sort((a,b) => a.time - b.time);
+    els.best.textContent = h[0] ? format(h[0].time) : '—';
+  }
+
+  function renderHistory() {
+    const h = data().history.slice().sort((a,b) => b.date - a.date).slice(0, 10);
+    if (!h.length) {
+      els.list.innerHTML = '<div class="empty">Пока пусто. Сыграй первый раунд.</div>';
+      return;
+    }
+    els.list.innerHTML = h.map((x, i) => {
+      const d = new Date(x.date);
+      const when = d.toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+      const e = x.errors ? ` · ошибок: ${x.errors}` : '';
+      return `<div class="item"><div><b>${i+1}. 0–${x.max}</b><small>${when}${e}</small></div><b>${format(x.time)}</b></div>`;
+    }).join('');
+  }
+
+  function renderGrid() {
+    const nums = shuffle(Array.from({ length: max + 1 }, (_, i) => i));
+    const cols = columns(nums.length);
+    els.grid.innerHTML = '';
+    setGridLayout(cols);
+
+    nums.forEach(n => {
+      const div = document.createElement('button');
+      div.type = 'button';
+      div.className = 'cell';
+      div.textContent = n;
+      div.dataset.num = n;
+      div.addEventListener('click', () => pick(div));
+      els.grid.appendChild(div);
+    });
+  }
+
+  function setStateText() {
+    els.target.textContent = next;
+    els.mistakes.textContent = errors;
+    els.rangeText.textContent = `0–${max}`;
+    if (!running && next === 0) els.statusText.textContent = 'Нажми 0 — таймер сам начнётся';
+    else els.statusText.textContent = `Сейчас нужно число ${next}`;
+    updateProgress();
+  }
+
+  function pick(cell) {
+    if (finished) return;
+    const n = Number(cell.dataset.num);
+    if (n === next) {
+      if (next === 0) startTimer();
+      cell.classList.add('good', 'done');
+      next += 1;
+      vibrate(10);
+      if (next > max) finish();
+      else setStateText();
+    } else {
+      errors += 1;
+      els.mistakes.textContent = errors;
+      els.statusText.textContent = `Не то. Нужно ${next}`;
+      cell.classList.remove('bad');
+      void cell.offsetWidth;
+      cell.classList.add('bad');
+      vibrate(35);
+    }
+  }
+
+  function finish() {
+    finished = true;
+    stopTimer();
+    els.bar.style.width = '100%';
+    els.statusText.textContent = 'Отлично, всё найдено';
+    const d = data();
+    const oldBest = d.history.filter(x => x.max === max).sort((a,b) => a.time - b.time)[0];
+    const isRecord = !oldBest || elapsed < oldBest.time;
+    d.history.unshift({ max, time: Math.round(elapsed), errors, date: Date.now() });
+    d.history = d.history.slice(0, 100);
+    save(d);
+    updateBest();
+    renderHistory();
+    els.result.textContent = format(elapsed);
+    els.finishText.textContent = `Диапазон 0–${max}, ошибок: ${errors}`;
+    els.badge.textContent = isRecord ? 'Новый рекорд!' : 'Результат сохранён';
+    els.overlay.classList.add('show');
+    vibrate(isRecord ? [30, 50, 30] : 25);
+  }
+
+  function newGame() {
+    max = Number(els.range.value);
+    next = 0;
+    errors = 0;
+    elapsed = 0;
+    finished = false;
+    running = false;
+    cancelAnimationFrame(raf);
+    els.timer.textContent = '00:00.00';
+    els.overlay.classList.remove('show');
+    renderGrid();
+    setStateText();
+    updateBest();
+    renderHistory();
+  }
+
+  els.newGame.addEventListener('click', newGame);
+  els.range.addEventListener('change', newGame);
+  els.again.addEventListener('click', newGame);
+  els.watch.addEventListener('click', () => els.overlay.classList.remove('show'));
+  els.clear.addEventListener('click', () => {
+    if (!confirm('Очистить историю?')) return;
+    save({ history: [] });
+    updateBest();
+    renderHistory();
+  });
+  els.startBtn.addEventListener('click', () => {
+    els.start.classList.add('hide');
+    newGame();
+  });
+
+  window.addEventListener('resize', () => {
+    const cols = columns(max + 1);
+    setGridLayout(cols);
+  });
+
+  newGame();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
